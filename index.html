@@ -3,158 +3,225 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>دردشة WebRTC</title>
+  <title>Shat - دردشة ومكالمات WebRTC</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; padding: 16px; background: #0f172a; color: #f8fafc; }
-    .wrap { max-width: 720px; margin: 0 auto; display: grid; gap: 12px; }
-    h1 { margin: 0; font-size: 20px; }
-    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 12px; }
-    .label { font-size: 13px; color: #94a3b8; margin-bottom: 8px; }
-    video { width: 100%; height: 220px; background: #090d16; border-radius: 10px; object-fit: cover; }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-    button, input { border-radius: 8px; border: 1px solid #475569; padding: 10px 12px; font-size: 14px; }
-    button { background: #2563eb; color: #fff; border: none; cursor: pointer; }
-    button.sec { background: #334155; }
-    #status { margin-top: 8px; font-size: 13px; color: #38bdf8; }
-    #messages { height: 150px; overflow-y: auto; background: #090d16; border-radius: 10px; padding: 10px; margin-bottom: 8px; }
-    .msg { background: #1e293b; padding: 6px 8px; border-radius: 8px; margin-bottom: 6px; }
-    .chat-row { display: flex; gap: 8px; }
-    .chat-row input { flex: 1; background: #090d16; color: #fff; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; padding: 16px; }
+    .app { max-width: 900px; margin: 0 auto; display: grid; gap: 14px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 14px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, button { padding: 10px 12px; border-radius: 8px; border: 1px solid #475569; font-size: 14px; }
+    input { background: #0f172a; color: #f8fafc; flex: 1; min-width: 160px; }
+    button { background: #2563eb; color: #fff; border: none; cursor: pointer; font-weight: 600; }
+    button.secondary { background: #334155; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .videos { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+    video { width: 100%; background: #020617; border-radius: 10px; aspect-ratio: 16/9; object-fit: cover; }
+    .messages { height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; background: #0f172a; padding: 10px; border-radius: 8px; }
+    .msg { background: #1e293b; border: 1px solid #334155; padding: 8px 10px; border-radius: 8px; }
+    .msg small { color: #94a3b8; display: block; margin-bottom: 2px; }
+    .status { font-size: 13px; color: #38bdf8; margin-top: 8px; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <h1>دردشة WebRTC</h1>
+  <div class="app">
     <div class="card">
-      <div class="label">كاميرتك</div>
-      <video id="localVideo" autoplay playsinline muted></video>
+      <h2 style="margin:0 0 10px">Shat — غرفة دردشة ومكالمة</h2>
       <div class="row">
-        <button id="startCamBtn" type="button">تشغيل الكاميرا</button>
-        <button id="callBtn" type="button" class="sec">بدء مكالمة</button>
+        <input id="roomInput" type="text" value="room-1" placeholder="اسم الغرفة (مثلاً room-1)" />
+        <input id="nameInput" type="text" placeholder="اسمك" />
+        <button id="joinBtn">دخول الغرفة</button>
       </div>
-      <div id="status">جاهز</div>
+      <div class="row" style="margin-top:10px">
+        <button id="camBtn" class="secondary">تشغيل الكاميرا</button>
+        <button id="callBtn" disabled>بدء مكالمة</button>
+        <button id="hangupBtn" class="secondary" disabled>إنهاء المكالمة</button>
+      </div>
+      <div id="status" class="status">الحالة: بانتظار إدخال البيانات</div>
     </div>
-    <div class="card">
-      <div class="label">الطرف الآخر</div>
-      <video id="remoteVideo" autoplay playsinline></video>
+
+    <div class="card videos">
+      <div>
+        <small style="color:#94a3b8">كاميرتي</small>
+        <video id="localVideo" autoplay playsinline muted></video>
+      </div>
+      <div>
+        <small style="color:#94a3b8">الطرف الآخر</small>
+        <video id="remoteVideo" autoplay playsinline></video>
+      </div>
     </div>
+
     <div class="card">
-      <div class="label">الدردشة</div>
-      <div id="messages"></div>
-      <div class="chat-row">
-        <input id="msgInput" type="text" placeholder="اكتب رسالتك..." />
-        <button id="sendMsgBtn" type="button">إرسال</button>
+      <div id="messages" class="messages"></div>
+      <div class="row" style="margin-top:10px">
+        <input id="msgInput" type="text" placeholder="اكتب رسالتك هنا..." />
+        <button id="sendBtn" disabled>إرسال</button>
       </div>
     </div>
   </div>
 
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, push, onChildAdded, set, onValue, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
     const firebaseConfig = {
       apiKey: "PUT_YOUR_API_KEY",
-      authDomain: "PUT_YOUR_AUTH_DOMAIN",
-      databaseURL: "PUT_YOUR_DATABASE_URL",
-      projectId: "PUT_YOUR_PROJECT_ID",
-      storageBucket: "PUT_YOUR_STORAGE_BUCKET",
-      messagingSenderId: "PUT_YOUR_SENDER_ID",
+      authDomain: "shat-9643d.firebaseapp.com",
+      databaseURL: "https://shat-9643d-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "shat-9643d",
+      storageBucket: "shat-9643d.firebasestorage.app",
+      messagingSenderId: "564933039826",
       appId: "PUT_YOUR_APP_ID"
     };
-    const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const rtcConfig = {
+      iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
+    };
+
+    let localStream = null;
+    let pc = null;
+    let currentRoom = "";
+    let joined = false;
+    let processedOffers = new Set();
+    let processedAnswers = new Set();
+    let processedCandidates = new Set();
+
     const statusEl = document.getElementById("status");
+    const roomInput = document.getElementById("roomInput");
+    const nameInput = document.getElementById("nameInput");
+    const joinBtn = document.getElementById("joinBtn");
+    const camBtn = document.getElementById("camBtn");
+    const callBtn = document.getElementById("callBtn");
+    const hangupBtn = document.getElementById("hangupBtn");
     const localVideo = document.getElementById("localVideo");
     const remoteVideo = document.getElementById("remoteVideo");
     const messagesEl = document.getElementById("messages");
     const msgInput = document.getElementById("msgInput");
-    const roomId = "calls/testCall";
-    let localStream = null, pc = null, db = null;
+    const sendBtn = document.getElementById("sendBtn");
 
-    const setStatus = (t) => { statusEl.textContent = t; };
+    const setStatus = (text) => { statusEl.textContent = "الحالة: " + text; };
 
-    function initFirebase() {
-      if (firebaseConfig.apiKey.startsWith("PUT_")) {
-        setStatus("الكاميرا جاهزة — أضف بيانات Firebase لتفعيل المكالمة والدردشة.");
-        return false;
+    function createPeerConnection() {
+      if (pc) pc.close();
+      pc = new RTCPeerConnection(rtcConfig);
+
+      if (localStream) {
+        localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
       }
-      if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-      db = firebase.database();
-      db.ref(`${roomId}/messages`).limitToLast(50).on("child_added", (s) => {
-        const v = s.val();
-        if (!v || !v.text) return;
-        const d = document.createElement("div");
-        d.className = "msg";
-        d.textContent = v.text;
-        messagesEl.appendChild(d);
-        messagesEl.scrollTop = messagesEl.scrollHeight;
-      });
-      db.ref(`${roomId}/offer`).on("value", async (s) => {
-        const offer = s.val();
-        if (!offer) return;
-        if (!pc) { if (!localStream) await startCam(); makePC(); }
-        if (!pc.currentRemoteDescription) {
-          await pc.setRemoteDescription(new RTCSessionDescription(offer));
-          const ans = await pc.createAnswer();
-          await pc.setLocalDescription(ans);
-          await db.ref(`${roomId}/answer`).set({ type: ans.type, sdp: ans.sdp });
-          setStatus("تم الرد على المكالمة.");
+
+      pc.ontrack = (event) => {
+        remoteVideo.srcObject = event.streams[0];
+        setStatus("المكالمة متصلة");
+      };
+
+      pc.onicecandidate = async (event) => {
+        if (event.candidate && currentRoom) {
+          await push(ref(db, `rooms/${currentRoom}/candidates`), event.candidate.toJSON());
         }
-      });
-      db.ref(`${roomId}/answer`).on("value", async (s) => {
-        const ans = s.val();
-        if (ans && pc && !pc.currentRemoteDescription) {
-          await pc.setRemoteDescription(new RTCSessionDescription(ans));
-          setStatus("تم الاتصال.");
-        }
-      });
-      db.ref(`${roomId}/candidates`).on("child_added", async (s) => {
-        const c = s.val();
-        if (c && pc) { try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch (_) {} }
-      });
-      return true;
+      };
+
+      hangupBtn.disabled = false;
     }
 
-    async function startCam() {
+    camBtn.addEventListener("click", async () => {
       try {
         localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
         localVideo.srcObject = localStream;
-        setStatus("تم تشغيل الكاميرا والمايك.");
-      } catch (e) {
-        setStatus("تعذر فتح الكاميرا: " + e.message);
+        setStatus("تم تشغيل الكاميرا والميكروفون");
+        if (joined) callBtn.disabled = false;
+      } catch (err) {
+        setStatus("تعذر تشغيل الكاميرا: " + err.message);
       }
-    }
+    });
 
-    function makePC() {
-      pc = new RTCPeerConnection(rtcConfig);
-      const remoteStream = new MediaStream();
-      remoteVideo.srcObject = remoteStream;
-      if (localStream) localStream.getTracks().forEach((t) => pc.addTrack(t, localStream));
-      pc.ontrack = (e) => e.streams[0].getTracks().forEach((t) => remoteStream.addTrack(t));
-      pc.onicecandidate = (e) => { if (e.candidate && db) db.ref(`${roomId}/candidates`).push(e.candidate.toJSON()); };
-    }
+    joinBtn.addEventListener("click", () => {
+      currentRoom = (roomInput.value || "room-1").trim();
+      joined = true;
+      sendBtn.disabled = false;
+      if (localStream) callBtn.disabled = false;
+      setStatus(`متصل بالغرفة ${currentRoom}`);
 
-    async function startCall() {
-      if (!initFirebase()) return;
-      if (!localStream) await startCam();
-      makePC();
+      const msgsRef = ref(db, `rooms/${currentRoom}/messages`);
+      onChildAdded(msgsRef, (snap) => {
+        const data = snap.val();
+        if (!data) return;
+        const item = document.createElement("div");
+        item.className = "msg";
+        item.innerHTML = `<small>${data.sender || "مستخدم"}</small>${data.text}`;
+        messagesEl.appendChild(item);
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      });
+
+      const offerRef = ref(db, `rooms/${currentRoom}/offer`);
+      onValue(offerRef, async (snap) => {
+        const offer = snap.val();
+        if (!offer || processedOffers.has(offer.sdp)) return;
+        processedOffers.add(offer.sdp);
+        createPeerConnection();
+        await pc.setRemoteDescription(new RTCSessionDescription(offer));
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        await set(ref(db, `rooms/${currentRoom}/answer`), { type: answer.type, sdp: answer.sdp });
+        setStatus("تم استلام المكالمة وإرسال الرد");
+      });
+
+      const answerRef = ref(db, `rooms/${currentRoom}/answer`);
+      onValue(answerRef, async (snap) => {
+        const answer = snap.val();
+        if (!answer || !pc || pc.currentRemoteDescription || processedAnswers.has(answer.sdp)) return;
+        processedAnswers.add(answer.sdp);
+        await pc.setRemoteDescription(new RTCSessionDescription(answer));
+        setStatus("تم إتمام الاتصال");
+      });
+
+      const candRef = ref(db, `rooms/${currentRoom}/candidates`);
+      onChildAdded(candRef, async (snap) => {
+        const cand = snap.val();
+        if (!cand || !pc || processedCandidates.has(cand.candidate)) return;
+        processedCandidates.add(cand.candidate);
+        try {
+          await pc.addIceCandidate(new RTCIceCandidate(cand));
+        } catch (_) {}
+      });
+    });
+
+    callBtn.addEventListener("click", async () => {
+      if (!currentRoom) return;
+      createPeerConnection();
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
-      await db.ref(`${roomId}/offer`).set({ type: offer.type, sdp: offer.sdp });
-      setStatus("تم إرسال طلب المكالمة...");
-    }
+      await set(ref(db, `rooms/${currentRoom}/offer`), { type: offer.type, sdp: offer.sdp });
+      setStatus("جاري الاتصال...");
+    });
 
-    function sendMsg() {
+    hangupBtn.addEventListener("click", async () => {
+      if (pc) { pc.close(); pc = null; }
+      remoteVideo.srcObject = null;
+      hangupBtn.disabled = true;
+      if (currentRoom) {
+        await remove(ref(db, `rooms/${currentRoom}/offer`));
+        await remove(ref(db, `rooms/${currentRoom}/answer`));
+        await remove(ref(db, `rooms/${currentRoom}/candidates`));
+      }
+      setStatus("تم إنهاء المكالمة");
+    });
+
+    async function sendMessage() {
       const text = msgInput.value.trim();
-      if (!text || !initFirebase()) return;
-      db.ref(`${roomId}/messages`).push({ text, time: Date.now() });
+      if (!text || !currentRoom) return;
+      await push(ref(db, `rooms/${currentRoom}/messages`), {
+        sender: (nameInput.value || "محمود").trim(),
+        text,
+        time: Date.now()
+      });
       msgInput.value = "";
     }
 
-    document.getElementById("startCamBtn").onclick = startCam;
-    document.getElementById("callBtn").onclick = startCall;
-    document.getElementById("sendMsgBtn").onclick = sendMsg;
-    msgInput.addEventListener("keydown", (e) => { if (e.key === "Enter") sendMsg(); });
-    initFirebase();
+    sendBtn.addEventListener("click", sendMessage);
+    msgInput.addEventListener("keydown", (e) => { if (e.key === "Enter") sendMessage(); });
   </script>
 </body>
 </html>
