@@ -37,7 +37,7 @@
         <button id="callBtn" disabled>بدء مكالمة</button>
         <button id="hangupBtn" class="secondary" disabled>إنهاء المكالمة</button>
       </div>
-      <div id="status" class="status">الحالة: بانتظار إدخال البيانات</div>
+      <div id="status" class="status">الحالة: بانتظار الدخول للغرفة</div>
     </div>
 
     <div class="card videos">
@@ -65,13 +65,14 @@
     import { getDatabase, ref, push, onChildAdded, set, onValue, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     const firebaseConfig = {
-      apiKey: "PUT_YOUR_API_KEY",
+      apiKey: "AIzaSyCPFRgFNQHssrumd6NieGIXWfud0Zmgjc0",
       authDomain: "shat-9643d.firebaseapp.com",
       databaseURL: "https://shat-9643d-default-rtdb.europe-west1.firebasedatabase.app",
       projectId: "shat-9643d",
       storageBucket: "shat-9643d.firebasestorage.app",
       messagingSenderId: "564933039826",
-      appId: "PUT_YOUR_APP_ID"
+      appId: "1:564933039826:web:95613a1faf092f8796bf0b",
+      measurementId: "G-JVXJ54BPG4"
     };
 
     const app = initializeApp(firebaseConfig);
