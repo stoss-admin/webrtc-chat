@@ -2,63 +2,247 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Shat - دردشة ومكالمات WebRTC</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Shat — محادثات ومكالمات</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #0f172a; color: #f8fafc; padding: 16px; }
-    .app { max-width: 900px; margin: 0 auto; display: grid; gap: 14px; }
-    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 14px; }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    input, button { padding: 10px 12px; border-radius: 8px; border: 1px solid #475569; font-size: 14px; }
-    input { background: #0f172a; color: #f8fafc; flex: 1; min-width: 160px; }
-    button { background: #2563eb; color: #fff; border: none; cursor: pointer; font-weight: 600; }
-    button.secondary { background: #334155; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .videos { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
-    video { width: 100%; background: #020617; border-radius: 10px; aspect-ratio: 16/9; object-fit: cover; }
-    .messages { height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; background: #0f172a; padding: 10px; border-radius: 8px; }
-    .msg { background: #1e293b; border: 1px solid #334155; padding: 8px 10px; border-radius: 8px; }
-    .msg small { color: #94a3b8; display: block; margin-bottom: 2px; }
-    .status { font-size: 13px; color: #38bdf8; margin-top: 8px; }
+    :root {
+      --bg-app: #0b141a;
+      --bg-panel: #111b21;
+      --bg-header: #202c33;
+      --bg-input: #2a3942;
+      --bubble-me: #005c4b;
+      --bubble-other: #202c33;
+      --text-primary: #e9edef;
+      --text-secondary: #8696a0;
+      --accent: #00a884;
+      --danger: #ea0038;
+      --border: #222d34;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    html, body { margin: 0; padding: 0; height: 100%; background: var(--bg-app); color: var(--text-primary); overflow: hidden; }
+
+    /* شاشة الدخول */
+    .login-overlay {
+      position: fixed; inset: 0; z-index: 100;
+      background: linear-gradient(180deg, #00a884 0%, #00a884 22%, #0b141a 22%, #0b141a 100%);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .login-card {
+      width: 100%; max-width: 400px; background: var(--bg-panel);
+      border: 1px solid var(--border); border-radius: 16px; padding: 28px 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.45); text-align: center;
+    }
+    .login-logo {
+      width: 64px; height: 64px; border-radius: 50%; background: var(--accent);
+      color: #fff; font-size: 28px; display: grid; place-items: center; margin: 0 auto 14px;
+    }
+    .login-card h1 { margin: 0 0 6px; font-size: 24px; }
+    .login-card p { margin: 0 0 20px; color: var(--text-secondary); font-size: 14px; }
+    .field { margin-bottom: 12px; text-align: right; }
+    .field label { display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+    .field input {
+      width: 100%; padding: 12px 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg-input); color: var(--text-primary);
+      font-size: 15px; outline: none;
+    }
+    .field input:focus { border-color: var(--accent); }
+    .btn-primary {
+      width: 100%; padding: 13px; border: none; border-radius: 10px;
+      background: var(--accent); color: #041e18; font-weight: 700; font-size: 15px;
+      cursor: pointer; margin-top: 6px; transition: opacity 0.2s;
+    }
+    .btn-primary:hover { opacity: 0.92; }
+
+    /* هيكل التطبيق الرئيسي */
+    .app-shell {
+      display: flex; flex-direction: column; height: 100dvh; max-width: 1200px; margin: 0 auto;
+      background: var(--bg-app); border-inline: 1px solid var(--border);
+    }
+    .chat-header {
+      height: 64px; background: var(--bg-header); padding: 0 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .room-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .avatar {
+      width: 42px; height: 42px; border-radius: 50%; background: var(--accent);
+      color: #041e18; font-weight: 800; display: grid; place-items: center; flex-shrink: 0;
+    }
+    .room-meta { min-width: 0; }
+    .room-meta .title { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .room-meta .status { font-size: 12px; color: var(--accent); }
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .icon-btn {
+      width: 40px; height: 40px; border-radius: 50%; border: none;
+      background: transparent; color: var(--text-primary); font-size: 17px;
+      cursor: pointer; display: grid; place-items: center; transition: background 0.2s;
+    }
+    .icon-btn:hover { background: rgba(255,255,255,0.08); }
+    .icon-btn.call-btn { color: var(--accent); }
+
+    /* منطقة الرسائل */
+    .chat-body {
+      flex: 1; overflow-y: auto; padding: 14px 12px;
+      display: flex; flex-direction: column; gap: 8px;
+      background-image: radial-gradient(rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .system-pill {
+      align-self: center; background: #182229; color: var(--text-secondary);
+      font-size: 12px; padding: 5px 12px; border-radius: 8px; margin: 4px 0;
+    }
+    .msg-row { display: flex; width: 100%; }
+    .msg-row.me { justify-content: flex-start; }
+    .msg-row.other { justify-content: flex-end; }
+    .bubble {
+      max-width: 78%; padding: 8px 11px 6px; border-radius: 10px;
+      position: relative; word-wrap: break-word; line-height: 1.45; font-size: 14.5px;
+      box-shadow: 0 1px 1px rgba(0,0,0,0.2);
+    }
+    .msg-row.me .bubble { background: var(--bubble-me); border-top-right-radius: 2px; }
+    .msg-row.other .bubble { background: var(--bubble-other); border-top-left-radius: 2px; }
+    .sender-name { font-size: 11.5px; font-weight: 700; color: #53bdeb; margin-bottom: 2px; }
+    .msg-time {
+      font-size: 10.5px; color: rgba(233,237,239,0.65);
+      margin-top: 3px; text-align: left; display: flex; align-items: center; justify-content: flex-end; gap: 4px;
+    }
+
+    /* شريط الإرسال */
+    .chat-footer {
+      background: var(--bg-header); padding: 8px 10px;
+      display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+    }
+    .chat-footer input {
+      flex: 1; background: var(--bg-input); border: none; border-radius: 24px;
+      padding: 12px 16px; color: var(--text-primary); font-size: 15px; outline: none;
+    }
+    .send-btn {
+      width: 44px; height: 44px; border-radius: 50%; border: none;
+      background: var(--accent); color: #041e18; font-size: 17px;
+      cursor: pointer; display: grid; place-items: center; flex-shrink: 0;
+    }
+
+    /* نافذة المكالمة العائمة */
+    .call-modal {
+      position: fixed; inset: 0; z-index: 90; background: #000;
+      display: none; flex-direction: column;
+    }
+    .call-modal.active { display: flex; }
+    .remote-wrap { position: relative; flex: 1; background: #0b141a; display: grid; place-items: center; overflow: hidden; }
+    #remoteVideo { width: 100%; height: 100%; object-fit: cover; }
+    .call-status-bar {
+      position: absolute; top: 18px; right: 50%; transform: translateX(50%);
+      background: rgba(17,27,33,0.75); backdrop-filter: blur(6px);
+      padding: 7px 16px; border-radius: 20px; font-size: 13px; color: #fff;
+    }
+    #localVideo {
+      position: absolute; bottom: 18px; left: 16px; width: 112px; height: 160px;
+      border-radius: 12px; object-fit: cover; background: #111b21;
+      border: 2px solid rgba(255,255,255,0.25); box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    }
+    .call-controls {
+      height: 88px; background: #111b21; display: flex; align-items: center;
+      justify-content: center; gap: 18px; padding-bottom: env(safe-area-inset-bottom);
+    }
+    .ctrl-btn {
+      width: 54px; height: 54px; border-radius: 50%; border: none;
+      background: #2a3942; color: #fff; font-size: 20px; cursor: pointer;
+      display: grid; place-items: center;
+    }
+    .ctrl-btn.off { background: #fff; color: #111b21; }
+    .ctrl-btn.end { background: var(--danger); width: 60px; height: 60px; }
+
+    /* إشعار خفيف (Toast) */
+    .toast {
+      position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+      background: #202c33; color: #fff; border: 1px solid var(--accent);
+      padding: 8px 16px; border-radius: 20px; font-size: 13px;
+      opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 120;
+    }
+    .toast.show { opacity: 1; }
   </style>
 </head>
 <body>
-  <div class="app">
-    <div class="card">
-      <h2 style="margin:0 0 10px">Shat — غرفة دردشة ومكالمة</h2>
-      <div class="row">
-        <input id="roomInput" type="text" value="room-1" placeholder="اسم الغرفة (مثلاً room-1)" />
-        <input id="nameInput" type="text" placeholder="اسمك" />
-        <button id="joinBtn">دخول الغرفة</button>
-      </div>
-      <div class="row" style="margin-top:10px">
-        <button id="camBtn" class="secondary">تشغيل الكاميرا</button>
-        <button id="callBtn" disabled>بدء مكالمة</button>
-        <button id="hangupBtn" class="secondary" disabled>إنهاء المكالمة</button>
-      </div>
-      <div id="status" class="status">الحالة: بانتظار الدخول للغرفة</div>
-    </div>
 
-    <div class="card videos">
-      <div>
-        <small style="color:#94a3b8">كاميرتي</small>
-        <video id="localVideo" autoplay playsinline muted></video>
+  <!-- شاشة الدخول -->
+  <div id="loginOverlay" class="login-overlay">
+    <div class="login-card">
+      <div class="login-logo"><i class="fa-solid fa-comments"></i></div>
+      <h1>Shat</h1>
+      <p>دردشة ومكالمات فيديو فورية وآمنة</p>
+      <div class="field">
+        <label>اسمك</label>
+        <input id="nameInput" type="text" placeholder="مثلاً: محمود" />
       </div>
-      <div>
-        <small style="color:#94a3b8">الطرف الآخر</small>
-        <video id="remoteVideo" autoplay playsinline></video>
+      <div class="field">
+        <label>اسم الغرفة</label>
+        <input id="roomInput" type="text" value="room-1" placeholder="room-1" />
       </div>
-    </div>
-
-    <div class="card">
-      <div id="messages" class="messages"></div>
-      <div class="row" style="margin-top:10px">
-        <input id="msgInput" type="text" placeholder="اكتب رسالتك هنا..." />
-        <button id="sendBtn" disabled>إرسال</button>
-      </div>
+      <button id="joinBtn" class="btn-primary">دخول المحادثة</button>
     </div>
   </div>
+
+  <!-- الواجهة الرئيسية -->
+  <div class="app-shell">
+    <header class="chat-header">
+      <div class="room-info">
+        <div id="roomAvatar" class="avatar">S</div>
+        <div class="room-meta">
+          <div id="roomTitle" class="title">Shat</div>
+          <div id="statusText" class="status">غير متصل</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="shareBtn" class="icon-btn" title="نسخ رابط الغرفة">
+          <i class="fa-solid fa-share-nodes"></i>
+        </button>
+        <button id="videoCallBtn" class="icon-btn call-btn" title="مكالمة فيديو">
+          <i class="fa-solid fa-video"></i>
+        </button>
+        <button id="audioCallBtn" class="icon-btn call-btn" title="مكالمة صوتية">
+          <i class="fa-solid fa-phone"></i>
+        </button>
+      </div>
+    </header>
+
+    <main id="messages" class="chat-body">
+      <div class="system-pill">ابدأ المحادثة أو اضغط أيقونة المكالمة بالأعلى</div>
+    </main>
+
+    <footer class="chat-footer">
+      <input id="msgInput" type="text" placeholder="اكتب رسالة..." autocomplete="off" />
+      <button id="sendBtn" class="send-btn" title="إرسال">
+        <i class="fa-solid fa-paper-plane"></i>
+      </button>
+    </footer>
+  </div>
+
+  <!-- شاشة المكالمة -->
+  <div id="callModal" class="call-modal">
+    <div class="remote-wrap">
+      <video id="remoteVideo" autoplay playsinline></video>
+      <div id="callStatus" class="call-status-bar">جاري الاتصال...</div>
+      <video id="localVideo" autoplay playsinline muted></video>
+    </div>
+    <div class="call-controls">
+      <button id="toggleMicBtn" class="ctrl-btn" title="كتم/تشغيل الصوت">
+        <i class="fa-solid fa-microphone"></i>
+      </button>
+      <button id="toggleCamBtn" class="ctrl-btn" title="قفل/تشغيل الكاميرا">
+        <i class="fa-solid fa-video"></i>
+      </button>
+      <button id="switchCamBtn" class="ctrl-btn" title="تبديل الكاميرا">
+        <i class="fa-solid fa-camera-rotate"></i>
+      </button>
+      <button id="hangupBtn" class="ctrl-btn end" title="إنهاء المكالمة">
+        <i class="fa-solid fa-phone-slash"></i>
+      </button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">تم النسخ!</div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -82,28 +266,112 @@
       iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
     };
 
+    // عناصر الصفحة
+    const loginOverlay = document.getElementById("loginOverlay");
+    const nameInput = document.getElementById("nameInput");
+    const roomInput = document.getElementById("roomInput");
+    const joinBtn = document.getElementById("joinBtn");
+    const roomTitle = document.getElementById("roomTitle");
+    const roomAvatar = document.getElementById("roomAvatar");
+    const statusText = document.getElementById("statusText");
+    const messagesEl = document.getElementById("messages");
+    const msgInput = document.getElementById("msgInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const shareBtn = document.getElementById("shareBtn");
+    const videoCallBtn = document.getElementById("videoCallBtn");
+    const audioCallBtn = document.getElementById("audioCallBtn");
+    const callModal = document.getElementById("callModal");
+    const callStatus = document.getElementById("callStatus");
+    const localVideo = document.getElementById("localVideo");
+    const remoteVideo = document.getElementById("remoteVideo");
+    const toggleMicBtn = document.getElementById("toggleMicBtn");
+    const toggleCamBtn = document.getElementById("toggleCamBtn");
+    const switchCamBtn = document.getElementById("switchCamBtn");
+    const hangupBtn = document.getElementById("hangupBtn");
+    const toastEl = document.getElementById("toast");
+
+    // حالة التطبيق
+    const myId = localStorage.getItem("shat_uid") || ("u_" + Math.random().toString(36).slice(2, 10));
+    localStorage.setItem("shat_uid", myId);
+    nameInput.value = localStorage.getItem("shat_name") || "";
+
+    const urlRoom = new URLSearchParams(window.location.search).get("room");
+    if (urlRoom) roomInput.value = urlRoom;
+
+    let currentRoom = "";
+    let myName = "";
     let localStream = null;
     let pc = null;
-    let currentRoom = "";
-    let joined = false;
+    let facingMode = "user";
+    let micEnabled = true;
+    let camEnabled = true;
     let processedOffers = new Set();
     let processedAnswers = new Set();
     let processedCandidates = new Set();
 
-    const statusEl = document.getElementById("status");
-    const roomInput = document.getElementById("roomInput");
-    const nameInput = document.getElementById("nameInput");
-    const joinBtn = document.getElementById("joinBtn");
-    const camBtn = document.getElementById("camBtn");
-    const callBtn = document.getElementById("callBtn");
-    const hangupBtn = document.getElementById("hangupBtn");
-    const localVideo = document.getElementById("localVideo");
-    const remoteVideo = document.getElementById("remoteVideo");
-    const messagesEl = document.getElementById("messages");
-    const msgInput = document.getElementById("msgInput");
-    const sendBtn = document.getElementById("sendBtn");
+    function showToast(text) {
+      toastEl.textContent = text;
+      toastEl.classList.add("show");
+      setTimeout(() => toastEl.classList.remove("show"), 2000);
+    }
 
-    const setStatus = (text) => { statusEl.textContent = "الحالة: " + text; };
+    function formatTime(ts) {
+      const d = new Date(ts || Date.now());
+      return d.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function renderMessage(data) {
+      const isMe = data.senderId === myId;
+      const row = document.createElement("div");
+      row.className = "msg-row " + (isMe ? "me" : "other");
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+
+      if (!isMe) {
+        const sender = document.createElement("div");
+        sender.className = "sender-name";
+        sender.textContent = data.sender || "مستخدم";
+        bubble.appendChild(sender);
+      }
+
+      const text = document.createElement("div");
+      text.textContent = data.text;
+      bubble.appendChild(text);
+
+      const time = document.createElement("div");
+      time.className = "msg-time";
+      time.innerHTML = `${formatTime(data.time)} ${isMe ? '<i class="fa-solid fa-check-double" style="color:#53bdeb"></i>' : ''}`;
+      bubble.appendChild(time);
+
+      row.appendChild(bubble);
+      messagesEl.appendChild(row);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    async function ensureMedia(withVideo = true) {
+      if (localStream) {
+        localStream.getVideoTracks().forEach(t => t.enabled = withVideo);
+        camEnabled = withVideo;
+        return localStream;
+      }
+      localStream = await navigator.mediaDevices.getUserMedia({
+        video: withVideo ? { facingMode } : false,
+        audio: true
+      });
+      localVideo.srcObject = localStream;
+      camEnabled = withVideo;
+      micEnabled = true;
+      updateControlButtons();
+      return localStream;
+    }
+
+    function updateControlButtons() {
+      toggleMicBtn.classList.toggle("off", !micEnabled);
+      toggleMicBtn.innerHTML = micEnabled ? '<i class="fa-solid fa-microphone"></i>' : '<i class="fa-solid fa-microphone-slash"></i>';
+      toggleCamBtn.classList.toggle("off", !camEnabled);
+      toggleCamBtn.innerHTML = camEnabled ? '<i class="fa-solid fa-video"></i>' : '<i class="fa-solid fa-video-slash"></i>';
+    }
 
     function createPeerConnection() {
       if (pc) pc.close();
@@ -115,114 +383,185 @@
 
       pc.ontrack = (event) => {
         remoteVideo.srcObject = event.streams[0];
-        setStatus("المكالمة متصلة");
+        callStatus.textContent = "المكالمة متصلة";
       };
 
       pc.onicecandidate = async (event) => {
         if (event.candidate && currentRoom) {
-          await push(ref(db, `rooms/${currentRoom}/candidates`), event.candidate.toJSON());
+          await push(ref(db, `rooms/${currentRoom}/candidates`), {
+            senderId: myId,
+            candidate: event.candidate.toJSON()
+          });
         }
       };
 
-      hangupBtn.disabled = false;
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === "connected") callStatus.textContent = "المكالمة متصلة";
+        if (pc.connectionState === "disconnected" || pc.connectionState === "failed") {
+          callStatus.textContent = "تم قطع الاتصال";
+        }
+      };
     }
 
-    camBtn.addEventListener("click", async () => {
+    async function startCall(withVideo) {
+      if (!currentRoom) return;
       try {
-        localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-        localVideo.srcObject = localStream;
-        setStatus("تم تشغيل الكاميرا والميكروفون");
-        if (joined) callBtn.disabled = false;
+        callModal.classList.add("active");
+        callStatus.textContent = "جاري تشغيل الكاميرا والاتصال...";
+        await ensureMedia(withVideo);
+        createPeerConnection();
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        await set(ref(db, `rooms/${currentRoom}/offer`), {
+          senderId: myId,
+          type: offer.type,
+          sdp: offer.sdp,
+          video: withVideo
+        });
+        callStatus.textContent = "جاري الرنين...";
       } catch (err) {
-        setStatus("تعذر تشغيل الكاميرا: " + err.message);
+        callModal.classList.remove("active");
+        showToast("تعذر فتح الكاميرا أو المايك");
+      }
+    }
+
+    function closeCallUI() {
+      callModal.classList.remove("active");
+      if (pc) { pc.close(); pc = null; }
+      remoteVideo.srcObject = null;
+      if (localStream) {
+        localStream.getTracks().forEach(t => t.stop());
+        localStream = null;
+        localVideo.srcObject = null;
+      }
+    }
+
+    // دخول الغرفة
+    joinBtn.addEventListener("click", () => {
+      myName = (nameInput.value || "محمود").trim();
+      currentRoom = (roomInput.value || "room-1").trim().replace(/[.#$[\]]/g, "-");
+      localStorage.setItem("shat_name", myName);
+
+      roomTitle.textContent = currentRoom;
+      roomAvatar.textContent = currentRoom.charAt(0).toUpperCase();
+      statusText.textContent = "متصل الآن";
+      loginOverlay.style.display = "none";
+
+      // الاستماع للرسائل
+      onChildAdded(ref(db, `rooms/${currentRoom}/messages`), (snap) => {
+        const data = snap.val();
+        if (data) renderMessage(data);
+      });
+
+      // استقبال المكالمة (Offer)
+      onValue(ref(db, `rooms/${currentRoom}/offer`), async (snap) => {
+        const offer = snap.val();
+        if (!offer || offer.senderId === myId || processedOffers.has(offer.sdp)) return;
+        processedOffers.add(offer.sdp);
+        try {
+          callModal.classList.add("active");
+          callStatus.textContent = "مكالمة واردة — جاري الرد...";
+          await ensureMedia(offer.video !== false);
+          createPeerConnection();
+          await pc.setRemoteDescription(new RTCSessionDescription({ type: offer.type, sdp: offer.sdp }));
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          await set(ref(db, `rooms/${currentRoom}/answer`), {
+            senderId: myId,
+            type: answer.type,
+            sdp: answer.sdp
+          });
+          callStatus.textContent = "متصل";
+        } catch (err) {
+          showToast("تعذر الرد على المكالمة");
+          closeCallUI();
+        }
+      });
+
+      // استقبال الرد (Answer)
+      onValue(ref(db, `rooms/${currentRoom}/answer`), async (snap) => {
+        const answer = snap.val();
+        if (!answer || answer.senderId === myId || !pc || pc.currentRemoteDescription || processedAnswers.has(answer.sdp)) return;
+        processedAnswers.add(answer.sdp);
+        await pc.setRemoteDescription(new RTCSessionDescription({ type: answer.type, sdp: answer.sdp }));
+        callStatus.textContent = "متصل";
+      });
+
+      // ICE Candidates
+      onChildAdded(ref(db, `rooms/${currentRoom}/candidates`), async (snap) => {
+        const item = snap.val();
+        if (!item || item.senderId === myId || !pc || !item.candidate) return;
+        const key = item.candidate.candidate;
+        if (processedCandidates.has(key)) return;
+        processedCandidates.add(key);
+        try { await pc.addIceCandidate(new RTCIceCandidate(item.candidate)); } catch (_) {}
+      });
+    });
+
+    // إرسال رسالة
+    async function sendMessage() {
+      const text = msgInput.value.trim();
+      if (!text || !currentRoom) return;
+      msgInput.value = "";
+      await push(ref(db, `rooms/${currentRoom}/messages`), {
+        senderId: myId,
+        sender: myName,
+        text,
+        time: Date.now()
+      });
+    }
+    sendBtn.addEventListener("click", sendMessage);
+    msgInput.addEventListener("keydown", (e) => { if (e.key === "Enter") sendMessage(); });
+
+    // مشاركة رابط الغرفة
+    shareBtn.addEventListener("click", async () => {
+      const shareUrl = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(currentRoom)}`;
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast("تم نسخ رابط الغرفة!");
+      } catch (_) {
+        showToast(shareUrl);
       }
     });
 
-    joinBtn.addEventListener("click", () => {
-      currentRoom = (roomInput.value || "room-1").trim();
-      joined = true;
-      sendBtn.disabled = false;
-      if (localStream) callBtn.disabled = false;
-      setStatus(`متصل بالغرفة ${currentRoom}`);
+    // أزرار المكالمات
+    videoCallBtn.addEventListener("click", () => startCall(true));
+    audioCallBtn.addEventListener("click", () => startCall(false));
 
-      const msgsRef = ref(db, `rooms/${currentRoom}/messages`);
-      onChildAdded(msgsRef, (snap) => {
-        const data = snap.val();
-        if (!data) return;
-        const item = document.createElement("div");
-        item.className = "msg";
-        item.innerHTML = `<small>${data.sender || "مستخدم"}</small>${data.text}`;
-        messagesEl.appendChild(item);
-        messagesEl.scrollTop = messagesEl.scrollHeight;
-      });
-
-      const offerRef = ref(db, `rooms/${currentRoom}/offer`);
-      onValue(offerRef, async (snap) => {
-        const offer = snap.val();
-        if (!offer || processedOffers.has(offer.sdp)) return;
-        processedOffers.add(offer.sdp);
-        createPeerConnection();
-        await pc.setRemoteDescription(new RTCSessionDescription(offer));
-        const answer = await pc.createAnswer();
-        await pc.setLocalDescription(answer);
-        await set(ref(db, `rooms/${currentRoom}/answer`), { type: answer.type, sdp: answer.sdp });
-        setStatus("تم استلام المكالمة وإرسال الرد");
-      });
-
-      const answerRef = ref(db, `rooms/${currentRoom}/answer`);
-      onValue(answerRef, async (snap) => {
-        const answer = snap.val();
-        if (!answer || !pc || pc.currentRemoteDescription || processedAnswers.has(answer.sdp)) return;
-        processedAnswers.add(answer.sdp);
-        await pc.setRemoteDescription(new RTCSessionDescription(answer));
-        setStatus("تم إتمام الاتصال");
-      });
-
-      const candRef = ref(db, `rooms/${currentRoom}/candidates`);
-      onChildAdded(candRef, async (snap) => {
-        const cand = snap.val();
-        if (!cand || !pc || processedCandidates.has(cand.candidate)) return;
-        processedCandidates.add(cand.candidate);
-        try {
-          await pc.addIceCandidate(new RTCIceCandidate(cand));
-        } catch (_) {}
-      });
+    toggleMicBtn.addEventListener("click", () => {
+      if (!localStream) return;
+      micEnabled = !micEnabled;
+      localStream.getAudioTracks().forEach(t => t.enabled = micEnabled);
+      updateControlButtons();
     });
 
-    callBtn.addEventListener("click", async () => {
-      if (!currentRoom) return;
-      createPeerConnection();
-      const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
-      await set(ref(db, `rooms/${currentRoom}/offer`), { type: offer.type, sdp: offer.sdp });
-      setStatus("جاري الاتصال...");
+    toggleCamBtn.addEventListener("click", () => {
+      if (!localStream) return;
+      camEnabled = !camEnabled;
+      localStream.getVideoTracks().forEach(t => t.enabled = camEnabled);
+      updateControlButtons();
+    });
+
+    switchCamBtn.addEventListener("click", async () => {
+      if (!localStream) return;
+      facingMode = facingMode === "user" ? "environment" : "user";
+      const newStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode }, audio: true });
+      const newVideoTrack = newStream.getVideoTracks()[0];
+      const sender = pc ? pc.getSenders().find(s => s.track && s.track.kind === "video") : null;
+      if (sender) sender.replaceTrack(newVideoTrack);
+      localStream.getVideoTracks().forEach(t => t.stop());
+      localStream = newStream;
+      localVideo.srcObject = localStream;
     });
 
     hangupBtn.addEventListener("click", async () => {
-      if (pc) { pc.close(); pc = null; }
-      remoteVideo.srcObject = null;
-      hangupBtn.disabled = true;
+      closeCallUI();
       if (currentRoom) {
         await remove(ref(db, `rooms/${currentRoom}/offer`));
         await remove(ref(db, `rooms/${currentRoom}/answer`));
         await remove(ref(db, `rooms/${currentRoom}/candidates`));
       }
-      setStatus("تم إنهاء المكالمة");
     });
-
-    async function sendMessage() {
-      const text = msgInput.value.trim();
-      if (!text || !currentRoom) return;
-      await push(ref(db, `rooms/${currentRoom}/messages`), {
-        sender: (nameInput.value || "محمود").trim(),
-        text,
-        time: Date.now()
-      });
-      msgInput.value = "";
-    }
-
-    sendBtn.addEventListener("click", sendMessage);
-    msgInput.addEventListener("keydown", (e) => { if (e.key === "Enter") sendMessage(); });
   </script>
 </body>
 </html>
