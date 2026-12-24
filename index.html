@@ -38,7 +38,50 @@
       overflow: hidden;
     }
 
-    /* شاشة الترحيب والدخول */
+    /* 1. الواجهة الافتتاحية (Splash) */
+    #splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 150;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background:
+        radial-gradient(circle at center, rgba(0, 168, 132, 0.22), transparent 60%),
+        var(--bg-app);
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    #splash-screen.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .splash-logo {
+      width: 78px;
+      height: 78px;
+      border-radius: 24px;
+      background: var(--accent);
+      color: #071316;
+      display: grid;
+      place-items: center;
+      font-size: 38px;
+      font-weight: 900;
+      box-shadow: 0 14px 36px rgba(0, 168, 132, 0.3);
+    }
+    .splash-skip {
+      margin-top: 8px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    /* 2. شاشات الإعداد المتتالية (الاسم -> الغرفة) */
     #welcome-screen {
       position: fixed;
       inset: 0;
@@ -63,31 +106,46 @@
       box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
     }
 
+    .step-dots {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .step-dot {
+      width: 28px;
+      height: 4px;
+      border-radius: 99px;
+      background: var(--border);
+      transition: background 0.2s;
+    }
+    .step-dot.active { background: var(--accent); }
+
     .brand-row {
       display: flex;
       align-items: center;
       gap: 12px;
-      margin-bottom: 12px;
+      margin-bottom: 16px;
     }
 
     .brand-badge {
-      width: 48px;
-      height: 48px;
-      border-radius: 14px;
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
       background: var(--accent);
       color: #071316;
       display: grid;
       place-items: center;
       font-weight: 800;
-      font-size: 22px;
+      font-size: 20px;
       flex-shrink: 0;
     }
 
-    .brand-title { margin: 0; font-size: 22px; }
+    .brand-title { margin: 0; font-size: 20px; }
     .brand-sub { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
 
-    .field-group { margin-bottom: 12px; }
-    .field-label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .field-group { margin-bottom: 14px; }
+    .field-label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
 
     .input {
       width: 100%;
@@ -101,7 +159,6 @@
     }
     .input:focus { border-color: var(--accent); }
 
-    /* شبكة الغرف المميزة */
     .rooms-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -126,6 +183,8 @@
     .room-chip strong { display: block; font-size: 14px; color: #fff; }
     .room-chip span { display: block; font-size: 11px; color: #9fb3bf; margin-top: 2px; }
 
+    .btn-row { display: flex; gap: 8px; margin-top: 6px; }
+
     .btn {
       width: 100%;
       padding: 12px;
@@ -137,18 +196,17 @@
       background: var(--accent);
       color: #071316;
     }
-    .btn.secondary { background: var(--bg-elevated); color: var(--text); margin-top: 8px; }
+    .btn.secondary { background: var(--bg-elevated); color: var(--text); }
     .btn.danger { background: var(--danger); color: #fff; margin-top: 8px; }
 
-    .security-note {
-      margin-top: 12px;
+    .step-error {
+      color: #fca5a5;
       font-size: 12px;
-      color: var(--muted);
-      text-align: center;
-      line-height: 1.5;
+      margin: -6px 0 10px;
+      display: none;
     }
 
-    /* شاشة الدردشة الرئيسية */
+    /* 3. شاشة الدردشة الرئيسية */
     #chat-app {
       display: none;
       flex-direction: column;
@@ -223,7 +281,6 @@
       z-index: 19;
     }
 
-    /* خلفية SVG مدمجة */
     .messages-wrap {
       position: relative;
       flex: 1;
@@ -307,7 +364,6 @@
     }
     .del-btn:hover { color: #fca5a5; }
 
-    /* شريط الإدخال */
     .composer {
       display: flex;
       align-items: center;
@@ -341,7 +397,6 @@
       flex-shrink: 0;
     }
 
-    /* نافذة المكالمات */
     #call-overlay {
       display: none;
       position: fixed;
@@ -366,7 +421,6 @@
     }
     .call-controls { display: flex; justify-content: center; gap: 14px; }
 
-    /* نافذة الأدمن المخفية */
     #admin-modal, #rooms-modal {
       display: none;
       position: fixed;
@@ -392,41 +446,67 @@
 </head>
 <body>
 
-  <!-- واجهة افتتاحية / دخول -->
+  <!-- 1. الواجهة الافتتاحية (Splash) -->
+  <div id="splash-screen">
+    <div class="splash-logo">S</div>
+    <h2 style="margin:0;font-size:26px;">Shat</h2>
+    <p style="margin:0;color:#8696a0;font-size:13px;">تشفير لحظي • غرف متعددة • مكالمات مباشرة</p>
+    <button type="button" class="splash-skip" onclick="dismissSplash()">تخطي</button>
+  </div>
+
+  <!-- 2. الخطوات المتتالية: أولاً الاسم -> ثانياً نوع الغرفة -->
   <section id="welcome-screen">
     <div class="welcome-card">
-      <div class="brand-row">
-        <div class="brand-badge">S</div>
-        <div>
-          <h1 class="brand-title">أهلاً بك في Shat</h1>
-          <p class="brand-sub">دردشة ومكالمات مشفّرة لحظياً — اختر غرفتك وابدأ</p>
+      <div class="step-dots">
+        <div class="step-dot active" id="dot-1"></div>
+        <div class="step-dot" id="dot-2"></div>
+      </div>
+
+      <!-- الخطوة 1: اكتب اسمك -->
+      <div id="step-name">
+        <div class="brand-row">
+          <div class="brand-badge">S</div>
+          <div>
+            <h1 class="brand-title">اكتب اسمك</h1>
+            <p class="brand-sub">ده الاسم اللي هيظهر للناس جوه الغرفة</p>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <input id="username-input" class="input" type="text" placeholder="اكتب اسمك هنا" maxlength="24" />
+        </div>
+        <div id="name-error" class="step-error">من فضلك اكتب اسمك الأول</div>
+
+        <button type="button" class="btn" onclick="goToRoomStep()">التالي</button>
+      </div>
+
+      <!-- الخطوة 2: اختار نوع الغرفة -->
+      <div id="step-room" style="display:none;">
+        <div class="brand-row">
+          <div class="brand-badge">S</div>
+          <div>
+            <h1 class="brand-title">اختر نوع الغرفة</h1>
+            <p class="brand-sub" id="greeting-user">أهلاً بيك — اختار الغرفة وابدأ</p>
+          </div>
+        </div>
+
+        <div id="rooms-selector" class="rooms-grid"></div>
+        <input id="custom-room-input" class="input" type="text" placeholder="اكتب كود غرفة خاصة (إنجليزي/أرقام)" style="display:none;margin-bottom:12px;" />
+
+        <div class="field-group">
+          <label class="field-label" for="room-key-input">مفتاح التشفير (اختياري)</label>
+          <input id="room-key-input" class="input" type="password" placeholder="اتركه فارغاً لاستخدام مفتاح الغرفة" />
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn secondary" style="flex:0 0 32%;" onclick="backToNameStep()">رجوع</button>
+          <button type="button" class="btn" onclick="enterRoom()">دخول الغرفة</button>
         </div>
       </div>
-
-      <div class="field-group">
-        <label class="field-label" for="username-input">اسمك في الغرفة</label>
-        <input id="username-input" class="input" type="text" placeholder="مثال: محمود" maxlength="24" />
-      </div>
-
-      <div class="field-group">
-        <label class="field-label">اختر غرفة</label>
-        <div id="rooms-selector" class="rooms-grid"></div>
-        <input id="custom-room-input" class="input" type="text" placeholder="اكتب كود غرفة خاصة (إنجليزي/أرقام)" style="display:none;" />
-      </div>
-
-      <div class="field-group">
-        <label class="field-label" for="room-key-input">مفتاح التشفير (اختياري — افتراضي للغرفة)</label>
-        <input id="room-key-input" class="input" type="password" placeholder="اتركه فارغاً لاستخدام مفتاح الغرفة" />
-      </div>
-
-      <button class="btn" onclick="enterRoom()">دخول الغرفة</button>
-      <p class="security-note">
-        تشفير AES-GCM للرسائل • دعم التثبيت كـ PWA • اضغط 5 مرات على اسم الغرفة للوصول السري
-      </p>
     </div>
   </section>
 
-  <!-- تطبيق الدردشة -->
+  <!-- 3. تطبيق الدردشة -->
   <main id="chat-app">
     <header class="topbar">
       <div class="room-meta" id="room-header-trigger" title="اضغط 5 مرات للوصول السري">
@@ -464,7 +544,7 @@
     <div class="modal-card">
       <h3>تبديل الغرفة</h3>
       <div id="modal-rooms-grid" class="rooms-grid"></div>
-      <button class="btn secondary" onclick="closeRoomsModal()">إغلاق</button>
+      <button class="btn secondary" style="margin-top:8px;" onclick="closeRoomsModal()">إغلاق</button>
     </div>
   </div>
 
@@ -479,33 +559,31 @@
     </div>
   </div>
 
-  <!-- لوحة الأدمن المخفية (رقم سري من 6 أرقام) -->
+  <!-- لوحة الأدمن المخفية -->
   <div id="admin-modal">
     <div class="modal-card">
       <div id="admin-login-view">
         <h3>دخول الإدارة</h3>
         <input id="admin-pin-input" class="input" type="password" inputmode="numeric" maxlength="6" placeholder="أدخل الرقم السري (6 أرقام)" />
         <button class="btn" style="margin-top:10px;" onclick="verifyAdminPin()">دخول</button>
-        <button class="btn secondary" onclick="closeAdminModal()">إلغاء</button>
+        <button class="btn secondary" style="margin-top:8px;" onclick="closeAdminModal()">إلغاء</button>
       </div>
 
       <div id="admin-panel-view" style="display:none;">
         <h3>لوحة التحكم (Admin)</h3>
         <input id="admin-banner-input" class="input" type="text" placeholder="اكتب إعلاناً مثبتاً للغرفة..." />
         <button class="btn" style="margin-top:8px;" onclick="adminSetBanner()">نشر / تحديث الإعلان</button>
-        <button class="btn secondary" onclick="adminClearBanner()">إخفاء الإعلان</button>
-        <button class="btn secondary" id="admin-lock-btn" onclick="adminToggleLock()">قفل الغرفة (قراءة فقط)</button>
+        <button class="btn secondary" style="margin-top:8px;" onclick="adminClearBanner()">إخفاء الإعلان</button>
+        <button class="btn secondary" style="margin-top:8px;" id="admin-lock-btn" onclick="adminToggleLock()">قفل الغرفة (قراءة فقط)</button>
         <button class="btn danger" onclick="adminClearRoom()">مسح جميع رسائل الغرفة</button>
-        <button class="btn secondary" onclick="closeAdminModal()">إغلاق اللوحة</button>
+        <button class="btn secondary" style="margin-top:8px;" onclick="closeAdminModal()">إغلاق اللوحة</button>
       </div>
     </div>
   </div>
 
   <script>
-    // ====== إعدادات المشروع والأدمن ======
-    const ADMIN_PIN = "280826"; // غيّر الرقم السري لـ 6 أرقام من اختيارك
+    const ADMIN_PIN = "280826";
     const FIREBASE_CONFIG = {
-      // ضع إعدادات Firebase Realtime Database الخاصة بمشروعك هنا إذا لم تكن محقونة تلقائياً
       databaseURL: window.__SHAT_DB_URL__ || ""
     };
 
@@ -530,13 +608,42 @@
     let headerTapCount = 0;
     let headerTapTimer = null;
 
-    // WebRTC
     let pc = null;
     let localStream = null;
     let facingMode = "user";
     let callRef = null;
 
-    // ====== تهيئة Firebase ======
+    // ====== الواجهة الافتتاحية + التنقل بين الخطوات ======
+    function dismissSplash() {
+      const s = document.getElementById("splash-screen");
+      if (s) s.classList.add("hide");
+    }
+
+    function goToRoomStep() {
+      const nameInput = document.getElementById("username-input").value.trim();
+      const err = document.getElementById("name-error");
+      if (!nameInput) {
+        err.style.display = "block";
+        document.getElementById("username-input").focus();
+        return;
+      }
+      err.style.display = "none";
+      currentUser = nameInput;
+      localStorage.setItem("shat_user", currentUser);
+
+      document.getElementById("greeting-user").textContent = `أهلاً يا ${currentUser} — اختار الغرفة وابدأ`;
+      document.getElementById("step-name").style.display = "none";
+      document.getElementById("step-room").style.display = "block";
+      document.getElementById("dot-2").classList.add("active");
+    }
+
+    function backToNameStep() {
+      document.getElementById("step-room").style.display = "none";
+      document.getElementById("step-name").style.display = "block";
+      document.getElementById("dot-2").classList.remove("active");
+    }
+
+    // ====== Firebase ======
     function initFirebaseIfReady() {
       if (db) return true;
       if (!firebase.apps.length && FIREBASE_CONFIG.databaseURL) {
@@ -639,10 +746,6 @@
     }
 
     async function enterRoom() {
-      const nameInput = document.getElementById("username-input").value.trim();
-      currentUser = nameInput || currentUser || "مستخدم";
-      localStorage.setItem("shat_user", currentUser);
-
       const roomId = resolveRoomId();
       const customKey = document.getElementById("room-key-input").value.trim();
       activeKeyMaterial = await deriveAesKey(customKey || `shat-default-${roomId}`);
@@ -963,6 +1066,12 @@
       if (urlRoom) selectedRoomId = urlRoom;
       if (currentUser) document.getElementById("username-input").value = currentUser;
       renderRoomsGrid("rooms-selector");
+
+      document.getElementById("username-input").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); goToRoomStep(); }
+      });
+
+      setTimeout(dismissSplash, 1600);
 
       if ("serviceWorker" in navigator) {
         navigator.serviceWorker.register("./sw.js").catch(() => {});
